@@ -20,4 +20,8 @@ public interface UserMapper extends BaseMapper<User> {
             + "WHEN rating < 1400 THEN 2 ELSE 3 END AS bucket, COUNT(*) AS cnt "
             + "FROM `user` GROUP BY bucket")
     List<Map<String, Object>> ratingBucketCounts();
+
+    /** 全部有效用户的综合 ELO（含 null），用于自定义分段统计；逻辑删除由 @TableLogic 不过滤原生 SQL，此处显式过滤 */
+    @Select("SELECT rating FROM `user` WHERE deleted = 0")
+    List<Integer> allRatings();
 }

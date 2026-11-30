@@ -90,7 +90,9 @@ public class SettingsController {
     @GetMapping("footer")
     public ApiResponse<Map<String, String>> getFooter() {
         return ApiResponse.ok(settingsService.getFooter());
-    }    /** 仅管理员可修改页脚文案 */
+    }
+
+    /** 仅管理员可修改页脚文案 */
     @Operation(summary = "修改页脚文案", description = "仅管理员可改；未传的字段保持原值")
     @PutMapping("footer")
     @OperationLog("修改页脚文案")
@@ -115,6 +117,24 @@ public class SettingsController {
             @RequestBody(required = false) Map<String, String> patch) {
         permissionService.requirePermission(UserContext.require(), PermissionService.P_SETTINGS_MANAGE);
         return ApiResponse.ok(settingsService.updateClubCulture(patch));
+    }
+
+    /** 俱乐部文化时间线：公开接口，返回 items（JSON 数组字符串），管理页可自定义编辑 */
+    @Operation(summary = "俱乐部文化时间线", description = "公开接口；items 为 JSON 数组字符串，空数组时前端不展示")
+    @GetMapping("culture-timeline")
+    public ApiResponse<Map<String, String>> getCultureTimeline() {
+        return ApiResponse.ok(Map.of("items", settingsService.getCultureTimeline()));
+    }
+
+    /** 仅管理员可编辑时间线：整体覆盖写入，items 必须是 JSON 数组字符串 */
+    @Operation(summary = "编辑俱乐部文化时间线", description = "仅管理员可改；items 为 JSON 数组字符串，整体覆盖")
+    @PutMapping("culture-timeline")
+    @OperationLog("编辑俱乐部文化时间线")
+    public ApiResponse<Map<String, String>> updateCultureTimeline(
+            @RequestBody Map<String, String> patch) {
+        permissionService.requirePermission(UserContext.require(), PermissionService.P_SETTINGS_MANAGE);
+        String items = patch == null ? null : patch.get("items");
+        return ApiResponse.ok(Map.of("items", settingsService.updateCultureTimeline(items)));
     }
 
     /**

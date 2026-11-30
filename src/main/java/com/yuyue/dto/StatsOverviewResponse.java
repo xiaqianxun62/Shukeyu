@@ -28,8 +28,11 @@ public class StatsOverviewResponse {
     /** 近 7 日每日对局数（按天升序，空天补 0） */
     private List<DayCount> last7Days;
 
-    /** ELO 分布（综合分四段，固定 4 项） */
+    /** ELO 分布（按管理页自定义分段统计，每项 label/count） */
     private List<BucketCount> ratingBuckets;
+
+    /** 看板显隐配置：users/games/matches/registrations/last7/rating */
+    private java.util.Map<String, Boolean> visibility;
 
     @Data
     @Builder

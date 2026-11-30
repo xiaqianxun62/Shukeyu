@@ -1,5 +1,9 @@
 package com.yuyue.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuyue.common.ErrorCode;
+import com.yuyue.exception.BizException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -28,6 +32,11 @@ public class SettingsService {
 
     /** 俱乐部文化（PC 官网首页展示区块 + PC 管理页编辑） */
     private static final String REDIS_KEY_CLUB_CULTURE = "yuyue:settings:club_culture";
+
+    /** 俱乐部文化时间线（JSON 数组存 String，管理页自定义编辑条目） */
+    private static final String REDIS_KEY_CULTURE_TIMELINE = "yuyue:settings:culture_timeline";
+
+    private static final ObjectMapper TIMELINE_MAPPER = new ObjectMapper();
 
     /** 俱乐部文化默认值（enabled=0：未配置前官网不展示该区块） */
     private static final Map<String, String> DEFAULT_CLUB_CULTURE = Map.ofEntries(
@@ -256,5 +265,34 @@ public class SettingsService {
         log.info("站点文案 club-culture 更新: enabled={}, title={}",
                 base.get("enabled"), base.get("title"));
         return base;
+    }
+
+    /** GET /settings/culture-timeline（公开）：返回时间线 JSON 数组字符串，未配置返回 "[]" */
+    public String getCultureTimeline() {
+        String raw = redis.opsForValue().get(REDIS_KEY_CULTURE_TIMELINE);
+        return (raw == null || raw.isBlank()) ? "[]" : raw;
+    }
+
+    /**
+     * PUT /settings/culture-timeline（仅管理员）：整体覆盖写入时间线。
+     * items 必须是 JSON 数组字符串（条目由管理页自定义编辑），空串显式清空。
+     */
+    public String updateCultureTimeline(String items) {
+        String value = (items == null || items.isBlank()) ? "[]" : items.trim();
+        int count;
+        try {
+            JsonNode node = TIMELINE_MAPPER.readTree(value);
+            if (!node.isArray()) {
+                throw new BizException(ErrorCode.PARAM_ERROR, "时间线数据必须是 JSON 数组");
+            }
+            count = node.size();
+        } catch (BizException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "时间线数据格式不合法");
+        }
+        redis.opsForValue().set(REDIS_KEY_CULTURE_TIMELINE, value, java.time.Duration.ofDays(90));
+        log.info("站点文案 culture-timeline 更新: {} 条", count);
+        return value;
     }
 }

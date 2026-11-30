@@ -46,6 +46,21 @@ public class AuthInterceptor implements HandlerInterceptor {
     /** GET /settings/club-culture：俱乐部文化，官网首页未登录也要能拉 */
     private static final Pattern CLUB_CULTURE = Pattern.compile(".*/settings/club-culture");
 
+    /** GET /settings/culture-timeline：旧版 Redis 时间线配置（保留兼容） */
+    private static final Pattern CULTURE_TIMELINE = Pattern.compile(".*/settings/culture-timeline");
+
+    /** GET /culture-timeline：数据库版文化时间线，官网首页未登录也要能拉 */
+    private static final Pattern CULTURE_TIMELINE_DB = Pattern.compile(".*/culture-timeline(/\\d+)?");
+
+    /** GET /culture-info：数据库版文化基础配置，官网首页未登录也要能拉 */
+    private static final Pattern CULTURE_INFO_DB = Pattern.compile(".*/culture-info");
+
+    /** GET /dashboard-config：看板显隐配置，官网首页未登录也要能拉（PUT 仍需管理员） */
+    private static final Pattern DASHBOARD_CONFIG = Pattern.compile(".*/dashboard-config");
+
+    /** GET /gear-items(/id)：装备展示公开只读（管理列表走 /gear-items/manage，需登录） */
+    private static final Pattern GEAR_ITEMS = Pattern.compile(".*/gear-items(?:/\\d+)?");
+
     /** GET /tournaments/{id}：赛事详情 */
     private static final Pattern TOURNAMENT_DETAIL = Pattern.compile(".*/tournaments/\\d+");
 
@@ -166,6 +181,11 @@ public class AuthInterceptor implements HandlerInterceptor {
                 || HOME_POEM.matcher(uri).matches()
                 || HOME_NOTICE.matcher(uri).matches()
                 || CLUB_CULTURE.matcher(uri).matches()
+                || CULTURE_TIMELINE.matcher(uri).matches()
+                || CULTURE_TIMELINE_DB.matcher(uri).matches()
+                || CULTURE_INFO_DB.matcher(uri).matches()
+                || DASHBOARD_CONFIG.matcher(uri).matches()
+                || GEAR_ITEMS.matcher(uri).matches()
                 || uri.endsWith("/stats/overview");
     }
 

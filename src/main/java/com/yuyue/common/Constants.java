@@ -117,7 +117,7 @@ public final class Constants {
     public static final int TOURNAMENT_STATUS_OPEN = 0;
     /** 赛事状态：已抽签（分组完成，小组赛待开打） */
     public static final int TOURNAMENT_STATUS_DRAWN = 1;
-    /** 赛事状态：进行中（已产生第一轮对阵） */
+    /** 赛事状态：进行中 */
     public static final int TOURNAMENT_STATUS_RUNNING = 2;
     /** 赛事状态：已结束（决赛出结果，名次已定） */
     public static final int TOURNAMENT_STATUS_FINISHED = 3;

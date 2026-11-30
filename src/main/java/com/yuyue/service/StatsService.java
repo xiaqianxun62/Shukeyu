@@ -1,9 +1,11 @@
 package com.yuyue.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.yuyue.dto.DashboardConfigResponse;
 import com.yuyue.dto.StatsOverviewResponse;
 import com.yuyue.dto.StatsOverviewResponse.BucketCount;
 import com.yuyue.dto.StatsOverviewResponse.DayCount;
+import com.yuyue.entity.EloBucket;
 import com.yuyue.entity.Game;
 import com.yuyue.entity.MatchGame;
 import com.yuyue.entity.Registration;
@@ -32,12 +34,12 @@ import java.util.Map;
 public class StatsService {
 
     private static final DateTimeFormatter MD = DateTimeFormatter.ofPattern("MM-dd");
-    private static final String[] BUCKET_LABELS = {"<1000", "1000-1199", "1200-1399", "≥1400"};
 
     private final UserMapper userMapper;
     private final GameMapper gameMapper;
     private final MatchGameMapper matchGameMapper;
     private final RegistrationMapper registrationMapper;
+    private final DashboardConfigService dashboardConfigService;
 
     public StatsOverviewResponse overview() {
         long users = nullSafe(userMapper.selectCount(new LambdaQueryWrapper<User>()));
@@ -45,6 +47,7 @@ public class StatsService {
         long matches = nullSafe(matchGameMapper.selectCount(new LambdaQueryWrapper<MatchGame>()));
         long registrations = nullSafe(registrationMapper.selectCount(new LambdaQueryWrapper<Registration>()));
 
+        DashboardConfigResponse cfg = dashboardConfigService.get();
         return StatsOverviewResponse.builder()
                 .totalUsers(users)
                 .totalGames(games)
@@ -52,6 +55,7 @@ public class StatsService {
                 .totalRegistrations(registrations)
                 .last7Days(last7Days())
                 .ratingBuckets(ratingBuckets())
+                .visibility(DashboardConfigResponse.toVisibilityMap(cfg))
                 .build();
     }
 
@@ -72,22 +76,18 @@ public class StatsService {
         return out;
     }
 
-    /** ELO 分布四段，缺段补 0，固定顺序 */
+    /** ELO 分布：按管理页自定义分段统计（min/max 含端点；min=max 即精确值） */
     private List<BucketCount> ratingBuckets() {
-        long[] counts = new long[4];
-        for (Map<String, Object> row : userMapper.ratingBucketCounts()) {
-            Object bucket = row.get("bucket");
-            Object cnt = row.get("cnt");
-            if (bucket instanceof Number b && cnt instanceof Number c) {
-                int idx = b.intValue();
-                if (idx >= 0 && idx < 4) {
-                    counts[idx] = c.longValue();
-                }
-            }
-        }
-        List<BucketCount> out = new ArrayList<>(4);
-        for (int i = 0; i < 4; i++) {
-            out.add(BucketCount.builder().label(BUCKET_LABELS[i]).count(counts[i]).build());
+        List<EloBucket> buckets = dashboardConfigService.buckets();
+        List<Integer> ratings = userMapper.allRatings();
+        List<BucketCount> out = new ArrayList<>(buckets.size());
+        for (EloBucket b : buckets) {
+            long count = ratings.stream()
+                    .filter(r -> r != null)
+                    .filter(r -> b.getMinRating() == null || r >= b.getMinRating())
+                    .filter(r -> b.getMaxRating() == null || r <= b.getMaxRating())
+                    .count();
+            out.add(BucketCount.builder().label(b.getLabel()).count(count).build());
         }
         return out;
     }
