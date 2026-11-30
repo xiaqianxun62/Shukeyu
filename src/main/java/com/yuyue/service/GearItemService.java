@@ -20,10 +20,21 @@ public class GearItemService {
 
     private final GearItemMapper mapper;
 
-    /** 公开列表：仅展示中的条目，按分类、排序升序 */
-    public List<GearItem> publicList() {
-        return mapper.selectList(new LambdaQueryWrapper<GearItem>()
-                .eq(GearItem::getEnabled, 1)
+    /** 公开列表：仅展示中的条目，按分类、排序升序；支持关键词与分类筛选（图片选择器搜索） */
+    public List<GearItem> publicList(String keyword, String category) {
+        LambdaQueryWrapper<GearItem> wrapper = new LambdaQueryWrapper<GearItem>()
+                .eq(GearItem::getEnabled, 1);
+        if (keyword != null && !keyword.isBlank()) {
+            String kw = keyword.trim();
+            wrapper.and(w -> w.like(GearItem::getName, kw)
+                    .or().like(GearItem::getBrand, kw)
+                    .or().like(GearItem::getModel, kw)
+                    .or().like(GearItem::getCategory, kw));
+        }
+        if (category != null && !category.isBlank()) {
+            wrapper.eq(GearItem::getCategory, category.trim());
+        }
+        return mapper.selectList(wrapper
                 .orderByAsc(GearItem::getCategory)
                 .orderByAsc(GearItem::getSort)
                 .orderByAsc(GearItem::getId));

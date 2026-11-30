@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -32,10 +33,12 @@ public class GearItemController {
     private final GearItemService service;
     private final PermissionService permissionService;
 
-    @Operation(summary = "装备列表", description = "公开接口，仅展示中的条目")
+    @Operation(summary = "装备列表", description = "公开接口，仅展示中的条目；支持 keyword/category 筛选，供我的装备墙图片选择器搜索")
     @GetMapping
-    public ApiResponse<List<GearItem>> list() {
-        return ApiResponse.ok(service.publicList());
+    public ApiResponse<List<GearItem>> list(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String category) {
+        return ApiResponse.ok(service.publicList(keyword, category));
     }
 
     @Operation(summary = "管理端装备列表", description = "含隐藏条目，需 settings:manage 权限")
