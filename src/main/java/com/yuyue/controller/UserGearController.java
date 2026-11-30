@@ -7,8 +7,10 @@ import com.yuyue.config.UploadProperties;
 import com.yuyue.dto.UserGearReorderRequest;
 import com.yuyue.dto.UserGearRequest;
 import com.yuyue.entity.UserGearItem;
+import com.yuyue.entity.UserGearPhoto;
 import com.yuyue.exception.BizException;
 import com.yuyue.service.UserGearItemService;
+import com.yuyue.service.UserGearPhotoService;
 import com.yuyue.util.ImageUtils;
 import com.yuyue.web.UserContext;
 import io.swagger.v3.oas.annotations.Operation;
@@ -48,6 +50,7 @@ public class UserGearController {
     private static final Random RANDOM = new Random();
 
     private final UserGearItemService service;
+    private final UserGearPhotoService photoService;
     private final UploadProperties uploadProperties;
 
     @Operation(summary = "我的装备列表")
@@ -86,23 +89,47 @@ public class UserGearController {
         return ApiResponse.ok(null);
     }
 
+    /** 我的实拍图库列表 */
+    @Operation(summary = "我的实拍图库")
+    @GetMapping("photos")
+    public ApiResponse<List<UserGearPhoto>> listPhotos() {
+        return ApiResponse.ok(photoService.listMine(UserContext.require()));
+    }
+
+    /** 上传实拍图到图库：落盘 + 生成缩略图，返回入库后的图片记录 */
+    @Operation(summary = "上传实拍图到图库", description = "multipart/form-data，文件字段名 file")
+    @PostMapping("photos/upload")
+    @OperationLog("上传我的实拍图")
+    public ApiResponse<UserGearPhoto> uploadToLibrary(@RequestParam("file") MultipartFile file) {
+        String url = storePhoto(file);
+        if (url == null) {
+            return ApiResponse.fail(ErrorCode.PARAM_ERROR, "图片上传失败");
+        }
+        return ApiResponse.ok(photoService.create(UserContext.require(), url));
+    }
+
+    @Operation(summary = "删除我的实拍图")
+    @DeleteMapping("photos/{id}")
+    @OperationLog("删除我的实拍图")
+    public ApiResponse<Void> deletePhoto(@PathVariable Long id) {
+        photoService.delete(UserContext.require(), id);
+        return ApiResponse.ok(null);
+    }
+
     /**
-     * 上传我的装备图片：通用图片上传，落盘并返回可公开访问的 /uploads/xxx URL；
-     * 同时生成缩略图供前端 SmartImage 优先加载。
+     * 通用图片上传：落盘并返回可公开访问的 /uploads/xxx URL；
+     * 同时生成缩略图供前端 SmartImage 优先加载。失败返回 null。
      */
-    @Operation(summary = "上传我的装备图片", description = "multipart/form-data，文件字段名 file；返回 /uploads/xxx URL")
-    @PostMapping("upload-photo")
-    @OperationLog("上传我的装备图片")
-    public ApiResponse<String> uploadPhoto(@RequestParam("file") MultipartFile file) {
+    private String storePhoto(MultipartFile file) {
         if (file == null || file.isEmpty()) {
-            return ApiResponse.fail(ErrorCode.PARAM_ERROR, "图片文件不能为空");
+            return null;
         }
         String contentType = file.getContentType();
         if (contentType == null || !contentType.startsWith("image/")) {
-            return ApiResponse.fail(ErrorCode.PARAM_ERROR, "仅支持图片格式");
+            return null;
         }
         if (file.getSize() > uploadProperties.getMaxSize()) {
-            return ApiResponse.fail(ErrorCode.PARAM_ERROR, "文件大小超过限制");
+            return null;
         }
         String ext = pickExt(file.getOriginalFilename());
         String fileName = "gear_" + System.currentTimeMillis() + "_" + RANDOM.nextInt(10000) + "." + ext;
@@ -111,7 +138,7 @@ public class UserGearController {
             Files.createDirectories(dir);
             Path target = dir.resolve(fileName).normalize();
             if (!target.startsWith(dir)) {
-                return ApiResponse.fail(ErrorCode.PARAM_ERROR, "非法文件名");
+                return null;
             }
             file.transferTo(target.toFile());
             try {
@@ -122,9 +149,10 @@ public class UserGearController {
                 log.warn("装备图片缩略图生成失败（不影响主流程）: {}", fileName, e);
             }
         } catch (IOException e) {
-            return ApiResponse.fail(ErrorCode.SYSTEM_ERROR, "装备图片保存失败");
+            log.warn("装备图片保存失败", e);
+            return null;
         }
-        return ApiResponse.ok(uploadProperties.getUrlPrefix() + "/" + fileName);
+        return uploadProperties.getUrlPrefix() + "/" + fileName;
     }
 
     private String pickExt(String originalFilename) {
