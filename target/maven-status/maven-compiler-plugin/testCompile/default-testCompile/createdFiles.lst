@@ -1,0 +1,15 @@
+com\yuyue\ai\tool\AiToolRouterTest$FakeTool.class
+com\yuyue\service\UserServiceAdminResetPasswordTest.class
+com\yuyue\ai\gateway\AiGatewayTest.class
+com\yuyue\util\MatchFormatUtilTest.class
+com\yuyue\engine\TournamentEngineTest.class
+com\yuyue\ai\gateway\AiGatewayTest$Collector.class
+com\yuyue\service\UserServiceChangePasswordTest.class
+com\yuyue\RotationEngineTest.class
+com\yuyue\arch\ModuleRegistry.class
+com\yuyue\engine\EloCalculatorTest.class
+com\yuyue\service\PermissionServiceAssignRolesTest.class
+com\yuyue\engine\ArrangeEngineTest.class
+com\yuyue\ai\kb\AiKnowledgeBaseTest.class
+com\yuyue\ai\tool\AiToolRouterTest.class
+com\yuyue\engine\TournamentEngineTest$RankLookup.class

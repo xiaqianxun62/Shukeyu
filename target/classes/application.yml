@@ -1,0 +1,191 @@
+server:
+  port: 8080
+  servlet:
+    # 全站接口统一前缀：/auth、/games 等 → /api/auth、/api/games（静态资源 /uploads 同步变为 /api/uploads）
+    context-path: /api
+  tomcat:
+    # 让 access log 落到进程工作目录下的 logs/，而不是临时目录
+    basedir: .
+    accesslog:
+      # 记录每次请求的后端处理耗时（%D=毫秒），用来区分「后端慢」还是「小程序/工具链路慢」
+      enabled: true
+      directory: logs
+      prefix: access
+      suffix: .log
+      pattern: "%t %a \"%r\" %s %Dms"
+
+
+spring:
+  application:
+    name: yuyue-backend
+  # JSON 序列化统一上海时间（Date/Instant 等带时区类型；LocalDateTime 本身无时区，原样输出）
+  jackson:
+    time-zone: Asia/Shanghai
+  # Spring AI：统一走 OpenAI 兼容协议（DeepSeek / 通义兼容模式 / 智谱等只要改 base-url）
+  ai:
+    model:
+      # 默认全部 none：不装配任何模型 Bean，也就不校验 API Key，未配置 AI 时应用照常启动。
+      # 启用方式：AI_CHAT_PROVIDER=openai + AI_API_KEY=xxx（embedding 单独用 AI_EMBEDDING_PROVIDER 控制）
+      # 注意：OpenAI starter 会同时装配 chat / embedding / 语音 / 图像 / 审核六类模型，
+      # 每一类都 matchIfMissing=true 且缺 Key 时直接抛异常终止启动，所以要逐类关掉。
+      chat: ${AI_CHAT_PROVIDER:none}
+      embedding: ${AI_EMBEDDING_PROVIDER:none}
+      audio:
+        speech: none
+        transcription: none
+      image: none
+      moderation: none
+    openai:
+      api-key: ${AI_API_KEY:}
+      base-url: ${AI_BASE_URL:https://api.deepseek.com}
+      chat:
+        options:
+          model: ${AI_MODEL:deepseek-chat}
+          temperature: 0.7
+    # SDK 内部重试关到 1 次：默认是 10 次 × 2s 起、5 倍退避，
+    # 上游一抖动就会被 SDK 自己拖几分钟，远超网关的业务超时。
+    # 重试统一由 AiGateway 按 yuyue.ai.max-attempts 控制，口径只有一处。
+    retry:
+      max-attempts: 1
+  # 模型调用超时：AI 请求普遍 3~15s，必须设读超时，否则异常时线程会被一直占住
+  http:
+    client:
+      connect-timeout: 5s
+      read-timeout: 40s
+  datasource:
+    # allowPublicKeyRetrieval=true：服务端用 caching_sha2_password / sha256_password 时，
+    # 非 TLS 连接需要向服务端索取 RSA 公钥来加密密码，否则报
+    # "RSA public key is not available client side (option serverRsaPublicKeyFile not set)"。
+    url: jdbc:mariadb://${MYSQL_HOST:20.89.53.251}:${MYSQL_PORT:3306}/yuyue?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:265147}
+    password: ${MYSQL_PASSWORD:265147}
+    driver-class-name: org.mariadb.jdbc.Driver
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 20
+      # 会话时区固定 +8：SQL 里的 NOW() / DEFAULT CURRENT_TIMESTAMP 落库即上海时间，
+      # 与 JVM 默认时区（见 YuyueApplication.main）保持一致。
+      # 用数字偏移而不是 'Asia/Shanghai'：数据库无需加载时区表，MySQL / MariaDB 通用。
+      connection-init-sql: SET time_zone = '+8:00'
+  # Flyway 负责建表；数据库由上面的 createDatabaseIfNotExist=true 自动创建
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    encoding: UTF-8
+    # 已有表但无迁移记录时自动建立基线，避免报错
+    baseline-on-migrate: true
+    # 允许迁移版本号不连续、跳过缺少的orphan 记录
+    validate-on-migrate: false
+    out-of-order: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: 0
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+  # 热部署（仅开发期；生产 jar 不含 devtools，自动失效）
+  devtools:
+    restart:
+      enabled: true
+      # 观察 target/classes 的变更，IDE 编译（Ctrl+F9）后即触发重启
+      poll-interval: 2s
+      quiet-period: 1s
+    livereload:
+      enabled: true
+  # multipart 文件上传：个人头像上传接口
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 100MB
+      # 显式指定临时文件目录，绕开 Tomcat 默认按 context-path 拼的
+      # /work/Tomcat/localhost/api（宝塔面板下该路径无权限创建，导致所有 multipart 解析失败）。
+      # 临时目录和业务上传目录统一放在宝塔 uploads 下，子目录 tmp/ 隔离，
+      # 避免 Spring Boot 自动创建 /api 子目录的权限问题。
+      location: /www/wwwroot/uploads/tmp
+      #location: /uploads
+
+# Swagger UI: http://localhost:8080/swagger-ui.html   OpenAPI JSON: /v3/api-docs
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha          # 接口按标签字母序
+    operations-sorter: method   # 接口按请求方法排序
+    display-request-duration: true
+    doc-expansion: none         # 默认折叠，接口多时更清爽
+    persist-authorization: true # Authorize 里填的 token 写入 localStorage，刷新页面不丢
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+yuyue:
+  swagger:
+    auto-auth:
+      # 给 Swagger UI 注入自动登录脚本：登录成功后自动持有 JWT
+      enabled: ${SWAGGER_AUTO_AUTH:true}
+  jwt:
+    secret: ${JWT_SECRET:yuyue-dev-secret-key-change-in-production-0123456789}
+    expire-hours: 72
+  wx:
+    # 微信小程序：填上真实 appid / secret 才能真机登录；留空时只能用 mock code 联调
+    appid: wxd3c7f28a9a1d58e2
+    secret: 6fd23580cb5da95b091596140c4c30fa
+    mock-enabled: ${WX_MOCK_ENABLED:true}
+  elo:
+    default-rating: 1200
+    k-new: 40       # ≤20 场
+    k-mid: 24       # 21-60 场
+    k-pro: 16       # >60 场
+    # 性别修正：跨赛制对局按双方性别构成折算 handicap（正=吃亏 负=占便宜）
+    gender-adjust-enabled: true
+    male-vs-female-edge: 100   # 男生面对女生时的天然优势（分）
+    female-vs-male-edge: 100   # 女生面对男生时的天然劣势（分）
+    # 局内分差动态调整：净胜分越多胜方多得越多，胜加负减同额、严格零和
+    margin-bonus-enabled: true
+    margin-win-score: 21       # 一局满分，净胜分以此为满格
+    margin-floor: 0.25         # 触发线，净胜 5 分以内不触发加成
+    margin-bonus-rate: 0.5     # 打满时胜方额外拿 K × 0.5 分
+  # AI 业务侧开关（与上面的 spring.ai.* 分工：那边管能不能连上，这边管怎么用）
+  ai:
+    enabled: ${AI_ENABLED:false}
+    provider: ${AI_CHAT_PROVIDER:none}
+    chat-model: ${AI_MODEL:deepseek-chat}
+    timeout-seconds: ${AI_TIMEOUT_SECONDS:20}
+    max-concurrency: ${AI_MAX_CONCURRENCY:8}
+    daily-quota: ${AI_DAILY_QUOTA:30}
+    # 连续失败 5 次熔断 60 秒；失败后重试 1 次（合计最多 2 次），退避 800ms
+    failure-threshold: ${AI_FAILURE_THRESHOLD:5}
+    open-seconds: ${AI_OPEN_SECONDS:60}
+    max-attempts: ${AI_MAX_ATTEMPTS:2}
+    retry-backoff-ms: ${AI_RETRY_BACKOFF_MS:800}
+    # 允许 /api/ai/health?ping=true 真实调用一次模型（会产生极少 token）
+    health-ping-enabled: ${AI_HEALTH_PING:true}
+  # 个人头像上传：保存目录、对外 URL 前缀、单文件大小上限
+  upload:
+    # 生产环境统一用宝塔 uploads 目录（与 nginx 静态映射、multipart 临时目录同根）；
+    # 本地开发没这个绝对路径时 UserService 里 createDirectories 会自动创建。
+    dir: /www/wwwroot/uploads
+    url-prefix: /uploads
+    max-size: 10485760
+
+logging:
+  level:
+    # Spring 对「已被 @ExceptionHandler 处理」的异常仍会打一条 Resolved [...] WARN，
+    # 401 / 参数校验失败属于预期内的业务异常，不必刷屏（真正的堆栈由 handleOther 打 error）
+    org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver: ERROR
+    # 想看是哪个接口 401，把这行改成 DEBUG，日志会打印 method + uri
+    com.yuyue.web.AuthInterceptor: WARN

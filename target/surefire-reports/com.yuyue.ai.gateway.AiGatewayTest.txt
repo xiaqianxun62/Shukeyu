@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.yuyue.ai.gateway.AiGatewayTest
+-------------------------------------------------------------------------------
+Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.442 s -- in com.yuyue.ai.gateway.AiGatewayTest

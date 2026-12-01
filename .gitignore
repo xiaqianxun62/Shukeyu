@@ -1,4 +1,4 @@
-target/
+  target/
 *.class
 *.jar
 !.mvn/wrapper/maven-wrapper.jar
@@ -9,5 +9,7 @@ target/
 .bat
 work/
 logs/
+/bin
+
 
 
