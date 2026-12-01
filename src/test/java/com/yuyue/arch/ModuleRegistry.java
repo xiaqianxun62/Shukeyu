@@ -35,6 +35,9 @@ public final class ModuleRegistry {
     /** 全部纳入边界约束的类 */
     public static final List<Class<?>> SERVICES = List.of(
             cn("com.yuyue.service.CaptchaService"),
+            cn("com.yuyue.service.CourtBookingService"),
+            cn("com.yuyue.service.FeeService"),
+            cn("com.yuyue.service.GearItemService"),
             cn("com.yuyue.service.EloRulesService"),
             cn("com.yuyue.service.EloSimulateService"),
             cn("com.yuyue.service.GameCleanupService"),
@@ -60,6 +63,9 @@ public final class ModuleRegistry {
     public static final List<Class<?>> CONTROLLERS = List.of(
             cn("com.yuyue.controller.AuthController"),
             cn("com.yuyue.controller.CourtController"),
+            cn("com.yuyue.controller.CourtBookingController"),
+            cn("com.yuyue.controller.FeeController"),
+            cn("com.yuyue.controller.GearItemController"),
             cn("com.yuyue.controller.EloController"),
             cn("com.yuyue.controller.GameController"),
             cn("com.yuyue.controller.MatchController"),
@@ -116,9 +122,11 @@ public final class ModuleRegistry {
         // AI 域：模型调用网关、问答编排、会话存储与用量计量（只写 ai_* 自己的表）
         reg(AI, "AiGateway", "AiUsageService", "AiChatService", "AiConversationService",
                 "AiHealthService", "AiChatController", "AiHealthController");
-        // 运营域：设置、访问日志、场地
-        reg(OPS, "SettingsService", "VisitLogService",
-                "SettingsController", "VisitLogController", "CourtController");
+        // 运营域：设置、访问日志、场地、账本、装备库
+        reg(OPS, "SettingsService", "VisitLogService", "CourtBookingService", "FeeService",
+                "GearItemService",
+                "SettingsController", "VisitLogController", "CourtController",
+                "CourtBookingController", "FeeController", "GearItemController");
     }
 
     private static void reg(String module, String... simpleNames) {

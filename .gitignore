@@ -11,5 +11,9 @@ work/
 logs/
 /bin
 
+# 密钥文件：AI Key / 数据库密码只留在本机
+.env
+
+
 
 

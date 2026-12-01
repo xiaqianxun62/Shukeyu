@@ -22,6 +22,18 @@ public class GearItemRequest {
     @Size(max = 100)
     private String model;
 
+    /** 商品代码（官方货号），批量导入时的去重键 */
+    @Size(max = 32, message = "商品代码不能超过 32 字")
+    private String skuCode;
+
+    /** 系列，如「天斧系列」 */
+    @Size(max = 32)
+    private String series;
+
+    /** 产地，如「日本制造」 */
+    @Size(max = 32)
+    private String originPlace;
+
     @Size(max = 2000)
     private String description;
 

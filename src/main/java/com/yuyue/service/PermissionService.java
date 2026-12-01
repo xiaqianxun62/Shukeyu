@@ -50,6 +50,8 @@ public class PermissionService {
     public static final String P_VERIFY_MANAGE = "verify:manage";
     /** 访问日志查看 */
     public static final String P_LOG_VIEW = "log:view";
+    /** 会费与活动分摊：创建账单、确认收款 */
+    public static final String P_FEE_MANAGE = "fee:manage";
 
     /** 官网分发角色界面可选择的全部角色（按权限从低到高） */
     public static final List<String> ASSIGNABLE_ROLES = List.of("MEMBER", "OFFICER", "PRESIDENT", "ADMIN");

@@ -13,6 +13,7 @@ import com.yuyue.exception.BizException;
 import com.yuyue.mapper.CourtMapper;
 import com.yuyue.mapper.GameMapper;
 import com.yuyue.mapper.TournamentMapper;
+import com.yuyue.service.CourtBookingService;
 import com.yuyue.service.PermissionService;
 import com.yuyue.web.UserContext;
 import io.swagger.v3.oas.annotations.Operation;
@@ -22,6 +23,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,9 +41,12 @@ import java.util.function.Function;
 @RequiredArgsConstructor
 public class CourtController {
 
+    private static final DateTimeFormatter HM = DateTimeFormatter.ofPattern("HH:mm");
+
     private final CourtMapper courtMapper;
     private final GameMapper gameMapper;
     private final TournamentMapper tournamentMapper;
+    private final CourtBookingService bookingService;
     private final PermissionService permissionService;
 
     /** 公开：列出所有启用的球场（按 sort 排序，下拉框数据源） */
@@ -76,10 +82,14 @@ public class CourtController {
                         .select(Tournament::getCourtId)
                         .in(Tournament::getCourtId, ids)), Tournament::getCourtId);
 
+        // 今天起的有效预定数：交给预定服务一次查完，Controller 不直接摸 Mapper
+        Map<Long, Long> bookingCounts = bookingService.countUpcomingByCourt(ids);
+
         List<CourtAdminView> views = courts.stream()
                 .map(c -> CourtAdminView.of(c,
                         gameCounts.getOrDefault(c.getId(), 0L),
-                        tournamentCounts.getOrDefault(c.getId(), 0L)))
+                        tournamentCounts.getOrDefault(c.getId(), 0L),
+                        bookingCounts.getOrDefault(c.getId(), 0L)))
                 .toList();
         return ApiResponse.ok(views);
     }
@@ -95,6 +105,13 @@ public class CourtController {
         applyRequest(c, req);
         if (c.getSort() == null) c.setSort(0);
         if (c.getEnabled() == null) c.setEnabled(1);
+        // 未填预定配置的新场地按「08:00-22:00、整点一小时、开放预定、可提前 7 天」落地
+        if (c.getOpenTime() == null) c.setOpenTime(LocalTime.of(8, 0));
+        if (c.getCloseTime() == null) c.setCloseTime(LocalTime.of(22, 0));
+        if (c.getSlotMinutes() == null) c.setSlotMinutes(60);
+        if (c.getBookingEnabled() == null) c.setBookingEnabled(1);
+        if (c.getBookingDaysAhead() == null) c.setBookingDaysAhead(7);
+        checkBookingWindow(c);
         insertIgnoreDuplicate(c, req.getName());
         return ApiResponse.ok(c);
     }
@@ -171,6 +188,36 @@ public class CourtController {
         c.setLng(req.getLng());
         if (req.getSort() != null) c.setSort(req.getSort());
         if (req.getEnabled() != null) c.setEnabled(req.getEnabled());
+
+        // 预定配置：未传的字段保持原值（编辑时只改名字不影响时段）
+        if (req.getOpenTime() != null && !req.getOpenTime().isBlank()) {
+            c.setOpenTime(LocalTime.parse(req.getOpenTime(), HM));
+        }
+        if (req.getCloseTime() != null && !req.getCloseTime().isBlank()) {
+            c.setCloseTime(LocalTime.parse(req.getCloseTime(), HM));
+        }
+        if (req.getSlotMinutes() != null) c.setSlotMinutes(req.getSlotMinutes());
+        if (req.getBookingEnabled() != null) c.setBookingEnabled(req.getBookingEnabled());
+        if (req.getBookingDaysAhead() != null) c.setBookingDaysAhead(req.getBookingDaysAhead());
+        checkBookingWindow(c);
+    }
+
+    /** 开放时段必须放得下至少一个完整时段，否则前端会渲染出一片空列 */
+    private void checkBookingWindow(Court c) {
+        LocalTime open = c.getOpenTime();
+        LocalTime close = c.getCloseTime();
+        int slot = c.getSlotMinutes() == null ? 60 : c.getSlotMinutes();
+        if (open == null || close == null) {
+            return;
+        }
+        long minutes = java.time.Duration.between(open, close).toMinutes();
+        if (minutes <= 0) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "开放结束时间必须晚于开始时间");
+        }
+        if (minutes < slot) {
+            throw new BizException(ErrorCode.PARAM_ERROR,
+                    "开放时段共 " + minutes + " 分钟，放不下一个 " + slot + " 分钟的时段");
+        }
     }
 
     /** 入库失败兜底：唯一键冲突（并发新增 / 旧库索引未更新）转成可读的业务错误 */

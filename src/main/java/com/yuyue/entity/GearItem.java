@@ -22,6 +22,12 @@ public class GearItem {
     private String name;
     private String brand;
     private String model;
+    /** 商品代码（官方货号，如 AX100ZZYX）；批量导入按它去重 */
+    private String skuCode;
+    /** 系列（如「天斧系列」） */
+    private String series;
+    /** 产地（如「日本制造」） */
+    private String originPlace;
     private String description;
     private String price;
     private String link;
