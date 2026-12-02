@@ -1,0 +1,16 @@
+INFO:     Started server process [91756]
+INFO:     Waiting for application startup.
+StreamableHTTP session manager started
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8765 (Press CTRL+C to quit)
+Created new transport with session ID: 43685a2429cd483dae799fc488a61ba1
+Terminating session: 43685a2429cd483dae799fc488a61ba1
+Created new transport with session ID: 912010084e7e487f9e54a5d21e547655
+Terminating session: 912010084e7e487f9e54a5d21e547655
+Created new transport with session ID: 4f3f5df4a4a44384ad1e3619d38cfabe
+Terminating session: 4f3f5df4a4a44384ad1e3619d38cfabe
+Created new transport with session ID: 79d6a082d8444d11a9d6dd1671e2d552
+Terminating session: 79d6a082d8444d11a9d6dd1671e2d552
+Created new transport with session ID: ef300fc0921f4851b7e3210b2224ff92
+Created new transport with session ID: 1ca48acfc2284d90919435f4747bec61
+Created new transport with session ID: 8b63f183a12a43c68f40fa05edc5f1c0

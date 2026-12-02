@@ -73,6 +73,7 @@ builder.Services.AddScoped<CurrentUser>();
 builder.Services.AddScoped<CaptchaService>();
 builder.Services.AddScoped<WeChatService>();
 builder.Services.AddScoped<AiService>();
+builder.Services.AddScoped<AiDataToolService>();
 builder.Services.AddSingleton<AiKnowledgeService>();
 builder.Services.AddScoped<AiGatewayService>();
 builder.Services.AddScoped<AuthService>();
@@ -89,6 +90,9 @@ builder.Services.AddScoped<RankingService>();
 builder.Services.AddScoped<EloService>();
 builder.Services.AddScoped<SettingsService>();
 builder.Services.AddScoped<CourtService>();
+builder.Services.AddScoped<CourtBookingService>();
+builder.Services.AddScoped<FeeService>();
+builder.Services.AddScoped<OperationLogService>();
 builder.Services.AddScoped<VerificationService>();
 builder.Services.AddScoped<VisitLogService>();
 builder.Services.AddScoped<TournamentService>();
@@ -96,8 +100,9 @@ builder.Services.AddScoped<TournamentEngineService>();
 builder.Services.AddScoped<RotationService>();
 builder.Services.AddScoped<MatchService>();
 builder.Services.AddHostedService<RankingSyncHostedService>();
+builder.Services.AddHostedService<GameCleanupHostedService>();
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options => options.Filters.Add<GlobalOperationLogFilter>());
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(swagger =>
 {

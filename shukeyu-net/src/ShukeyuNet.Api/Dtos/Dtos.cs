@@ -534,7 +534,9 @@ public sealed record RotationPlanRequest(
     int Courts = 2,
     int Rounds = 1,
     int Format = 1,
-    bool BalanceStrength = true);
+    bool BalanceStrength = true,
+    List<string>? CourtTypes = null,
+    int? GenderRule = null);
 
 public sealed record MatchReportRequest(
     long GameId,
@@ -551,7 +553,12 @@ public sealed record AiChatRequest(long? ConversationId, string Message);
 
 public sealed record AiCitation(int Index, string Title, string Doc);
 
-public sealed record AiStreamMetaDto(long ConversationId, string Title, List<AiCitation> Citations, List<string> Tools);
+public sealed record AiStreamMetaDto(
+    long ConversationId,
+    string Title,
+    List<AiCitation> Citations,
+    List<string> Tools,
+    IReadOnlyList<string>? ToolResults = null);
 
 public sealed record AiStreamDeltaDto(string Text);
 

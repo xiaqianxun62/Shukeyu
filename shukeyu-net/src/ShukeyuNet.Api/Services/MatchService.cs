@@ -5,9 +5,17 @@ using ShukeyuNet.Api.Dtos;
 
 namespace ShukeyuNet.Api.Services;
 
-/// <summary>对局上报、现场计分与 ELO 结算写回（先落 DB，Redis 榜单后续可补）。</summary>
+/// <summary>对局上报、现场计分与 ELO 结算写回，结算口径与 Java EloCalculator/MatchSettleService 对齐。</summary>
 public sealed class MatchService(AppDbContext db, RankingService ranking)
 {
+    private const int GenderMale = 1;
+    private const int GenderFemale = 2;
+    private const double MaleVsFemaleEdge = 100;
+    private const double FemaleVsMaleEdge = 100;
+    private const int MarginWinScore = 21;
+    private const double MarginFloor = 0.25;
+    private const double MarginBonusRate = 0.5;
+
     public async Task<object> ReportAsync(long userId, MatchReportRequest request)
     {
         if (request.TeamA.Count == 0 || request.TeamB.Count == 0)
@@ -52,6 +60,7 @@ public sealed class MatchService(AppDbContext db, RankingService ranking)
             ScoreA = request.ScoreA, ScoreB = request.ScoreB,
             PrevScoreA = prevA, PrevScoreB = prevB, CreateTime = DateTime.Now,
         });
+        match.RefereeId = userId;
 
         if (request.ScoreA == 0 && request.ScoreB == 0 && match.SettleStatus > 0)
         {
@@ -105,7 +114,7 @@ public sealed class MatchService(AppDbContext db, RankingService ranking)
     public async Task<object> MyRatingHistoryAsync(long userId)
     {
         var rows = await db.RatingHistories.Where(x => x.UserId == userId)
-            .OrderByDescending(x => x.CreateTime).Take(100).ToListAsync();
+            .OrderByDescending(x => x.CreateTime).ToListAsync();
         return rows.Select(x => new
         {
             id = x.Id,
@@ -116,77 +125,131 @@ public sealed class MatchService(AppDbContext db, RankingService ranking)
             kFactor = x.KFactor,
             expected = x.Expected,
             category = x.Category,
+            marginDelta = x.MarginDelta,
+            genderAdjust = x.GenderAdjust,
             createTime = x.CreateTime,
         }).ToList();
     }
 
+    private sealed record PlayerInput(long Id, int Rating, int Played, int Gender);
+
     private async Task SettleAsync(MatchGame match)
     {
         if (match.SettleStatus > 0 || match.Winner == 0) return;
-        var ids = ParseIds(match.TeamA).Concat(ParseIds(match.TeamB)).Distinct().ToList();
+        var idsA = ParseIds(match.TeamA);
+        var idsB = ParseIds(match.TeamB);
+        var ids = idsA.Concat(idsB).Distinct().ToList();
         var users = await db.Users.Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x);
         if (ids.Any(id => !users.ContainsKey(id))) return;
 
         var category = Category(match.Format);
-        var avgA = ParseIds(match.TeamA).Average(id => Rating(users[id], category));
-        var avgB = ParseIds(match.TeamB).Average(id => Rating(users[id], category));
-        var expectedA = 1 / (1 + Math.Pow(10, (avgB - avgA) / 400.0));
-        var scoreA = match.Winner == 1 ? 1.0 : 0.0;
+        var teamA = idsA.Select(id => new PlayerInput(id, Rating(users[id], category), CategoryPlayed(users[id], category), users[id].Gender)).ToList();
+        var teamB = idsB.Select(id => new PlayerInput(id, Rating(users[id], category), CategoryPlayed(users[id], category), users[id].Gender)).ToList();
+
+        var handicapA = GenderHandicap(teamA, teamB);
+        var handicapB = GenderHandicap(teamB, teamA);
+        var gap = teamB.Average(x => x.Rating) - teamA.Average(x => x.Rating) + handicapA - handicapB;
+        var expectedA = 1 / (1 + Math.Pow(10, gap / 400.0));
+        var expectedB = 1 - expectedA;
+
+        var baseK = (int)Math.Round(teamA.Concat(teamB).Average(x => K(x.Played)));
+        var winScore = match.Winner == 1 ? match.ScoreA : match.ScoreB;
+        var loseScore = match.Winner == 1 ? match.ScoreB : match.ScoreA;
+        var bonus = MarginBonus(winScore, loseScore, baseK);
         var now = DateTime.Now;
 
-        foreach (var id in ParseIds(match.TeamA))
-        {
-            await ApplyAsync(users[id], category, scoreA, expectedA, match.Id, now);
-            await ranking.UpdateScoreAsync(id, category, Rating(users[id], category));
-        }
-        foreach (var id in ParseIds(match.TeamB))
-        {
-            await ApplyAsync(users[id], category, 1 - scoreA, 1 - expectedA, match.Id, now);
-            await ranking.UpdateScoreAsync(id, category, Rating(users[id], category));
-        }
+        foreach (var player in teamA)
+            await ApplyAsync(users[player.Id], category, expectedA, match.Winner == 1,
+                bonus, handicapA, match.Id, now);
+        foreach (var player in teamB)
+            await ApplyAsync(users[player.Id], category, expectedB, match.Winner == 2,
+                bonus, handicapB, match.Id, now);
+
+        foreach (var user in users.Values)
+            user.Rating = (user.RatingSingles + user.RatingDoubles + user.RatingMixed) / 3;
         match.SettleStatus = 1;
         match.SettleTime = now;
         await db.SaveChangesAsync();
     }
 
-    private async Task ApplyAsync(UserEntity user, int category, double score, double expected, long matchId, DateTime now)
+    private async Task ApplyAsync(UserEntity user, int category, double expected, bool won,
+        int marginBonus, double genderAdjust, long matchId, DateTime now)
     {
         var before = Rating(user, category);
-        var k = K(user.GamesPlayed);
-        var delta = (int)Math.Round(k * (score - expected));
+        var k = K(CategoryPlayed(user, category));
+        var margin = won ? marginBonus : -marginBonus;
+        var delta = (int)Math.Round(k * ((won ? 1.0 : 0.0) - expected)) + margin;
         SetRating(user, category, before + delta);
-        if (score > 0.5) AddWin(user, category); else AddLoss(user, category);
+        if (won) AddWin(user, category); else AddLoss(user, category);
         user.GamesPlayed++;
+        if (won) user.WinCount++; else user.LossCount++;
         user.Rating = (user.RatingSingles + user.RatingDoubles + user.RatingMixed) / 3;
         db.RatingHistories.Add(new RatingHistory
         {
             UserId = user.Id, MatchId = matchId, RatingBefore = before, RatingAfter = before + delta,
-            Delta = delta, KFactor = k, Expected = (decimal)expected, Category = category,
+            Delta = delta, KFactor = k, Expected = Math.Round((decimal)expected, 4), Category = category,
+            MarginDelta = margin, GenderAdjust = Math.Round((decimal)genderAdjust, 2),
             CreateTime = now,
         });
+        await ranking.UpdateScoreAsync(user.Id, Rating(user, category), category);
         await Task.CompletedTask;
     }
 
     private async Task RollbackAsync(MatchGame match)
     {
-        var rows = await db.RatingHistories.Where(x => x.MatchId == match.Id).ToListAsync();
+        var rows = await db.RatingHistories.Where(x => x.MatchId == match.Id)
+            .OrderBy(x => x.Id).ToListAsync();
+        if (rows.Count == 0) return;
+
+        var idsA = ParseIds(match.TeamA);
+        var idsB = ParseIds(match.TeamB);
+        var users = await db.Users.Where(x => rows.Select(r => r.UserId).Contains(x.Id)).ToDictionaryAsync(x => x.Id);
         foreach (var row in rows)
         {
-            var user = await db.Users.FirstOrDefaultAsync(x => x.Id == row.UserId);
-            if (user is null) continue;
-            SetRating(user, row.Category, row.RatingBefore);
-            if (row.Delta > 0) SubWin(user, row.Category); else if (row.Delta < 0) SubLoss(user, row.Category);
+            if (!users.TryGetValue(row.UserId, out var user)) continue;
+            var inA = idsA.Contains(row.UserId);
+            var inB = idsB.Contains(row.UserId);
+            var won = (inA && match.Winner == 1) || (inB && match.Winner == 2);
+            var category = row.Category == 0 ? 1 : row.Category;
+            SetRating(user, category, row.RatingBefore);
+            if (won) SubWin(user, category); else SubLoss(user, category);
             user.GamesPlayed = Math.Max(0, user.GamesPlayed - 1);
-            await ranking.UpdateScoreAsync(user.Id, row.Category, Rating(user, row.Category));
+            if (won) user.WinCount = Math.Max(0, user.WinCount - 1);
+            else user.LossCount = Math.Max(0, user.LossCount - 1);
+            user.Rating = (user.RatingSingles + user.RatingDoubles + user.RatingMixed) / 3;
+            await ranking.UpdateScoreAsync(user.Id, Rating(user, category), category);
             db.RatingHistories.Remove(row);
-        }
-        if (rows.Count > 0)
-        {
-            var first = await db.Users.FirstOrDefaultAsync(x => x.Id == rows[0].UserId);
-            if (first is not null) first.Rating = (first.RatingSingles + first.RatingDoubles + first.RatingMixed) / 3;
         }
         match.SettleStatus = 0;
         match.SettleTime = null;
+    }
+
+    private static double GenderHandicap(List<PlayerInput> own, List<PlayerInput> opponent)
+    {
+        if (own.Count == 0 || opponent.Count == 0) return 0;
+        var oppMales = opponent.Count(x => x.Gender == GenderMale);
+        var oppFemales = opponent.Count(x => x.Gender == GenderFemale);
+        if (oppMales + oppFemales == 0) return 0;
+        var maleShare = (double)oppMales / opponent.Count;
+        var femaleShare = (double)oppFemales / opponent.Count;
+        var sum = own.Sum(p => p.Gender switch
+        {
+            GenderMale => -MaleVsFemaleEdge * femaleShare,
+            GenderFemale => FemaleVsMaleEdge * maleShare,
+            _ => 0,
+        });
+        return sum / own.Count;
+    }
+
+    private static int MarginBonus(int scoreWin, int scoreLose, int baseK)
+    {
+        if (baseK <= 0) return 0;
+        var margin = Math.Abs(scoreWin - scoreLose);
+        if (margin <= 0) return 0;
+        var ratio = Math.Min(1.0, (double)margin / MarginWinScore);
+        var span = Math.Max(1e-6, 1.0 - Math.Min(MarginFloor, 0.99));
+        var factor = Math.Max(0.0, (ratio - MarginFloor) / span);
+        return factor <= 0 ? 0 : (int)Math.Round(baseK * MarginBonusRate * factor);
     }
 
     private static int Category(int format) => format switch
@@ -201,6 +264,13 @@ public sealed class MatchService(AppDbContext db, RankingService ranking)
         1 => user.RatingSingles,
         3 => user.RatingMixed,
         _ => user.RatingDoubles,
+    };
+
+    private static int CategoryPlayed(UserEntity user, int category) => category switch
+    {
+        1 => user.SinglesPlayed,
+        3 => user.MixedPlayed,
+        _ => user.DoublesPlayed,
     };
 
     private static void SetRating(UserEntity user, int category, int value)

@@ -14,7 +14,6 @@ com\yuyue\ai\controller\AiHealthController.class
 com\yuyue\engine\RotationEngine$CourtMatch.class
 com\yuyue\service\UserGearPhotoService.class
 com\yuyue\mapper\RoleMapper.class
-com\yuyue\controller\UserController$AssignRolesRequest.class
 com\yuyue\dto\ArrangeResponse.class
 com\yuyue\controller\FeeController.class
 com\yuyue\config\OpenApiConfig.class
@@ -150,7 +149,6 @@ com\yuyue\mapper\CourtMapper.class
 com\yuyue\dto\TournamentDetailResponse$MyEntryItem.class
 com\yuyue\dto\TournamentBracketResponse$RankItem$RankItemBuilder.class
 com\yuyue\dto\TournamentEntryRequest.class
-com\yuyue\service\UserService.class
 com\yuyue\dto\EloSimulateResponse$EloSimulateResponseBuilder.class
 com\yuyue\service\StatsService.class
 com\yuyue\dto\TournamentBracketResponse.class
@@ -238,7 +236,6 @@ com\yuyue\dto\TournamentBracketResponse$RoundBoard$RoundBoardBuilder.class
 com\yuyue\dto\TournamentSimulateRequest.class
 com\yuyue\dto\RotationResponse$RoundItem.class
 com\yuyue\dto\RotationResponse$ScoreLogItem.class
-com\yuyue\controller\UserController.class
 com\yuyue\dto\GameResponse$RegistrationItem.class
 com\yuyue\dto\EloRulesResponse.class
 com\yuyue\dto\GameRegisterRequest.class

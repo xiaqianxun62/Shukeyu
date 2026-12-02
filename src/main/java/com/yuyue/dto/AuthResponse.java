@@ -11,6 +11,9 @@ public class AuthResponse {
 
     private String token;
 
+    /** token 过期时间；/auth/me 不签发 token 时为 null */
+    private java.time.Instant expiresAt;
+
     private Long userId;
 
     private String name;

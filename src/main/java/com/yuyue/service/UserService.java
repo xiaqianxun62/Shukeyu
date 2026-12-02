@@ -23,8 +23,12 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.spec.InvalidKeySpecException;
+import java.util.Base64;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -91,8 +95,7 @@ public class UserService {
         if (user.getPasswordHash() == null || !user.getPasswordHash().contains(":")) {
             throw new BizException(ErrorCode.PASSWORD_ERROR);
         }
-        String[] parts = user.getPasswordHash().split(":", 2);
-        if (parts.length != 2 || !hash(req.getPassword(), parts[1]).equals(parts[0])) {
+        if (!verifyPassword(req.getPassword(), user.getPasswordHash())) {
             throw new BizException(ErrorCode.PASSWORD_ERROR);
         }
         return buildAuthResponse(user, jwtUtil.issue(user.getId()));
@@ -195,11 +198,10 @@ public class UserService {
             if (oldPassword == null || oldPassword.isEmpty()) {
                 throw new BizException(ErrorCode.PARAM_ERROR, "请填写原密码");
             }
-            String[] parts = user.getPasswordHash().split(":", 2);
-            if (parts.length != 2 || !hash(oldPassword, parts[1]).equals(parts[0])) {
+            if (!verifyPassword(oldPassword, user.getPasswordHash())) {
                 throw new BizException(ErrorCode.PASSWORD_MISMATCH);
             }
-            if (hash(newPassword, parts[1]).equals(parts[0])) {
+            if (verifyPassword(newPassword, user.getPasswordHash())) {
                 throw new BizException(ErrorCode.PARAM_ERROR, "新密码不能与原密码相同");
             }
         } else if (user.getAccount() == null || user.getAccount().isBlank()) {
@@ -381,6 +383,9 @@ public class UserService {
     private AuthResponse buildAuthResponse(User user, String token) {
         return AuthResponse.builder()
                 .token(token)
+                .expiresAt(token == null ? null
+                        : java.time.Instant.now().plusSeconds(
+                                java.util.concurrent.TimeUnit.HOURS.toSeconds(jwtProperties.getExpireHours())))
                 .userId(user.getId())
                 .name(user.getName())
                 .nickname(user.getNickname())
@@ -418,6 +423,51 @@ public class UserService {
                     digest.digest((salt + ":" + password).getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 not available", e);
+        }
+    }
+
+    /** 同时兼容 Java 存量 SHA-256+salt 与 C# 生成的 PBKDF2-HMAC-SHA256。 */
+    private boolean verifyPassword(String password, String stored) {
+        if (stored == null || stored.isBlank()) return false;
+        String[] parts = stored.split(":", 2);
+        if (parts.length != 2) return false;
+        if (isLegacyHash(parts[0], parts[1])) {
+            return MessageDigest.isEqual(
+                    hash(password, parts[1]).getBytes(StandardCharsets.UTF_8),
+                    parts[0].toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8));
+        }
+        return verifyPbkdf2(password, parts[0], parts[1]);
+    }
+
+    private static boolean isLegacyHash(String digest, String salt) {
+        return digest.length() == 64 && salt.length() == 16 && isHex(digest) && isHex(salt);
+    }
+
+    private static boolean isHex(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean verifyPbkdf2(String password, String saltPart, String keyPart) {
+        try {
+            byte[] salt = Base64.getDecoder().decode(saltPart);
+            byte[] expected = Base64.getDecoder().decode(keyPart);
+            if (salt.length == 0 || expected.length == 0) return false;
+            PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, 100_000, expected.length * 8);
+            try {
+                byte[] actual = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                        .generateSecret(spec).getEncoded();
+                return MessageDigest.isEqual(actual, expected);
+            } finally {
+                spec.clearPassword();
+            }
+        } catch (IllegalArgumentException | InvalidKeySpecException | NoSuchAlgorithmException e) {
+            return false;
         }
     }
 

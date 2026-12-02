@@ -1,0 +1,13 @@
+INFO:     127.0.0.1:8680 - "GET /mcp HTTP/1.1" 406 Not Acceptable
+INFO:     127.0.0.1:8856 - "GET /mcp HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:8856 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:9005 - "POST /mcp HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:9501 - "POST /mcp HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:9550 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:9615 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:9616 - "POST /mcp HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:9617 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:10087 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:11888 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     127.0.0.1:11979 - "POST /mcp HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:12033 - "POST /mcp HTTP/1.1" 200 OK

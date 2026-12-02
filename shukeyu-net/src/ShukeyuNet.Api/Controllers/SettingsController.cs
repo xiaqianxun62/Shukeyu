@@ -54,6 +54,19 @@ public sealed class SettingsController(
     }
 
     [AllowAnonymous]
+    [HttpGet("club-culture")]
+    public async Task<ApiResponse<Dictionary<string, string>>> GetClubCulture() =>
+        ApiResponse<Dictionary<string, string>>.Ok(await service.GetClubCultureAsync());
+
+    [Authorize]
+    [HttpPut("club-culture")]
+    public async Task<ApiResponse<Dictionary<string, string>>> UpdateClubCulture([FromBody] Dictionary<string, string>? patch)
+    {
+        await RequireManageAsync();
+        return ApiResponse<Dictionary<string, string>>.Ok(await service.UpdateClubCultureAsync(patch));
+    }
+
+    [AllowAnonymous]
     [HttpGet("culture-timeline")]
     public async Task<ApiResponse<CultureTimelineSettingsDto>> GetCultureTimeline() =>
         ApiResponse<CultureTimelineSettingsDto>.Ok(new CultureTimelineSettingsDto(await service.GetCultureTimelineItemsAsync()));
