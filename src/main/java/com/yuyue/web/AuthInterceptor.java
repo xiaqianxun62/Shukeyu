@@ -186,6 +186,7 @@ public class AuthInterceptor implements HandlerInterceptor {
                 || CULTURE_INFO_DB.matcher(uri).matches()
                 || DASHBOARD_CONFIG.matcher(uri).matches()
                 || GEAR_ITEMS.matcher(uri).matches()
+                || uri.endsWith("/user-gear/public")
                 || uri.endsWith("/stats/overview");
     }
 

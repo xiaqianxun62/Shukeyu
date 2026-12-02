@@ -20,6 +20,33 @@ public sealed class UserGearService(AppDbContext db, IOptions<AppOptions> option
         return rows.Select(ToDto).ToList();
     }
 
+    public async Task<PublicUserGearPageDto> ListPublicAsync(int page, int pageSize)
+    {
+        var current = Math.Max(1, page);
+        var size = Math.Clamp(pageSize, 1, 24);
+        var query = from gear in db.UserGearItems
+                    join user in db.Users on gear.UserId equals user.Id
+                    where !string.IsNullOrWhiteSpace(gear.Photos)
+                    select new { gear, user };
+
+        var total = await query.CountAsync();
+        var rows = await query
+            .OrderBy(x => x.gear.Sort)
+            .ThenByDescending(x => x.gear.CreateTime)
+            .ThenByDescending(x => x.gear.Id)
+            .Skip((current - 1) * size)
+            .Take(size)
+            .ToListAsync();
+
+        var pages = total == 0 ? 0 : (int)Math.Ceiling(total / (double)size);
+        var items = rows.Select(x => new PublicUserGearDto(
+            x.gear.Id, x.gear.UserId, DisplayName(x.user), x.user.Avatar,
+            x.gear.Category, x.gear.Name, x.gear.Brand, x.gear.Model,
+            x.gear.Description, x.gear.Price, x.gear.Link, x.gear.Photos,
+            x.gear.Source, x.gear.CreateTime)).ToList();
+        return new PublicUserGearPageDto(items, current, size, total, pages);
+    }
+
     public async Task<UserGearDto> CreateAsync(long userId, UserGearPayload payload)
     {
         var row = new UserGearItem
@@ -114,6 +141,14 @@ public sealed class UserGearService(AppDbContext db, IOptions<AppOptions> option
 
     private static string? NullIfBlank(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string DisplayName(UserEntity user)
+    {
+        if (user.NameDisplay == 0 && !string.IsNullOrWhiteSpace(user.Name)) return user.Name.Trim();
+        if (!string.IsNullOrWhiteSpace(user.Nickname)) return user.Nickname.Trim();
+        if (!string.IsNullOrWhiteSpace(user.Name)) return user.Name.Trim();
+        return "球友" + user.Id;
+    }
 
     private static UserGearDto ToDto(UserGearItem x) => new(
         x.Id, x.UserId, x.Category, x.Name, x.Brand, x.Model, x.Description, x.Price,

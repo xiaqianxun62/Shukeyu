@@ -30,6 +30,16 @@ public sealed class GearItemsController(GearItemService service, PermissionServi
         ApiResponse<GearItemDto>.Ok(await service.GetAsync(id));
 
     [Authorize]
+    [HttpPost("import")]
+    public async Task<ApiResponse<GearImportResultDto>> Import(
+        [FromBody] List<GearImportItemDto> items,
+        [FromQuery] bool overwrite = true)
+    {
+        await RequireManageAsync();
+        return ApiResponse<GearImportResultDto>.Ok(await service.ImportAsync(items, overwrite, current.Require()));
+    }
+
+    [Authorize]
     [HttpPost]
     public async Task<ApiResponse<GearItemDto>> Create([FromBody] GearPayload payload)
     {

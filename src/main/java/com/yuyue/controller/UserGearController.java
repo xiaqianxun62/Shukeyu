@@ -4,6 +4,7 @@ import com.yuyue.common.ApiResponse;
 import com.yuyue.common.ErrorCode;
 import com.yuyue.common.OperationLog;
 import com.yuyue.config.UploadProperties;
+import com.yuyue.dto.PublicUserGearPageDto;
 import com.yuyue.dto.UserGearReorderRequest;
 import com.yuyue.dto.UserGearRequest;
 import com.yuyue.entity.UserGearItem;
@@ -52,6 +53,14 @@ public class UserGearController {
     private final UserGearItemService service;
     private final UserGearPhotoService photoService;
     private final UploadProperties uploadProperties;
+
+    @Operation(summary = "首页球友装备墙", description = "公开分页，只展示带图片的球友装备；一页 12 件")
+    @GetMapping("public")
+    public ApiResponse<PublicUserGearPageDto> publicList(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "12") int pageSize) {
+        return ApiResponse.ok(service.listPublic(page, pageSize));
+    }
 
     @Operation(summary = "我的装备列表")
     @GetMapping

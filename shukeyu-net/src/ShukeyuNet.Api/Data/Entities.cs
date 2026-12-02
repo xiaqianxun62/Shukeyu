@@ -206,6 +206,9 @@ public sealed class GearItem : ISoftDelete
     [Column("name")] public string Name { get; set; } = string.Empty;
     [Column("brand")] public string? Brand { get; set; }
     [Column("model")] public string? Model { get; set; }
+    [Column("sku_code")] public string? SkuCode { get; set; }
+    [Column("series")] public string? Series { get; set; }
+    [Column("origin_place")] public string? OriginPlace { get; set; }
     [Column("description")] public string? Description { get; set; }
     [Column("price")] public string? Price { get; set; }
     [Column("link")] public string? Link { get; set; }

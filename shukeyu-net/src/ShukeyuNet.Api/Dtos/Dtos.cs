@@ -89,6 +89,9 @@ public sealed record GearItemDto(
     string Name,
     string? Brand,
     string? Model,
+    string? SkuCode,
+    string? Series,
+    string? OriginPlace,
     string? Description,
     string? Price,
     string? Link,
@@ -102,6 +105,9 @@ public sealed record GearPayload(
     string Name,
     string? Brand = null,
     string? Model = null,
+    string? SkuCode = null,
+    string? Series = null,
+    string? OriginPlace = null,
     string? Description = null,
     string? Price = null,
     string? Link = null,
@@ -109,6 +115,29 @@ public sealed record GearPayload(
     int Sort = 0,
     string TileSize = "1x1",
     bool Enabled = true);
+
+public sealed record GearImportItemDto(
+    string? Category = null,
+    string? Name = null,
+    string? Brand = null,
+    string? Model = null,
+    string? SkuCode = null,
+    string? Series = null,
+    string? OriginPlace = null,
+    string? Description = null,
+    string? Price = null,
+    string? Link = null,
+    string? PhotoUrl = null);
+
+public sealed record GearImportFailureDto(int Index, string? Name, string Reason);
+
+public sealed record GearImportResultDto(
+    int Total,
+    int Created,
+    int Updated,
+    int Skipped,
+    int Failed,
+    List<GearImportFailureDto> Failures);
 
 public sealed record UserGearDto(
     long Id,
@@ -141,6 +170,29 @@ public sealed record UserGearPayload(
 public sealed record ReorderRequest(List<long> Ids);
 
 public sealed record UserGearPhotoDto(long Id, long UserId, string Url, DateTime CreateTime);
+
+public sealed record PublicUserGearDto(
+    long Id,
+    long UserId,
+    string OwnerName,
+    string? OwnerAvatar,
+    string Category,
+    string Name,
+    string? Brand,
+    string? Model,
+    string? Description,
+    string? Price,
+    string? Link,
+    string? Photos,
+    string Source,
+    DateTime CreateTime);
+
+public sealed record PublicUserGearPageDto(
+    List<PublicUserGearDto> Items,
+    int Page,
+    int PageSize,
+    int Total,
+    int Pages);
 
 public sealed record RegistrationItemDto(
     long UserId,
