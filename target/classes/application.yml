@@ -24,11 +24,11 @@ spring:
   # Spring AI：统一走 OpenAI 兼容协议（DeepSeek / 通义兼容模式 / 智谱等只要改 base-url）
   ai:
     model:
-      # 默认全部 none：不装配任何模型 Bean，也就不校验 API Key，未配置 AI 时应用照常启动。
-      # 启用方式：AI_CHAT_PROVIDER=openai + AI_API_KEY=xxx（embedding 单独用 AI_EMBEDDING_PROVIDER 控制）
-      # 注意：OpenAI starter 会同时装配 chat / embedding / 语音 / 图像 / 审核六类模型，
+      # chat 默认装配 OpenAI 兼容 ChatModel，Key 走 spring.ai.openai.api-key / AI_API_KEY。
+      # 其余类型仍为 none：OpenAI starter 会同时装配 chat / embedding / 语音 / 图像 / 审核六类模型，
       # 每一类都 matchIfMissing=true 且缺 Key 时直接抛异常终止启动，所以要逐类关掉。
-      chat: ${AI_CHAT_PROVIDER:none}
+      # 需要彻底关闭模型装配时显式设置 AI_CHAT_PROVIDER=none。
+      chat: ${AI_CHAT_PROVIDER:openai}
       embedding: ${AI_EMBEDDING_PROVIDER:none}
       audio:
         speech: none
@@ -36,11 +36,11 @@ spring:
       image: none
       moderation: none
     openai:
-      api-key: ${AI_API_KEY:}
-      base-url: ${AI_BASE_URL:https://api.deepseek.com}
+      api-key: ${AI_API_KEY:sk-cyq6k7dtv9b2nlwoykij4jkijnxis3dsgnfy1ab71zpatp5t}
+      base-url: ${AI_BASE_URL:https://api.xiaomimimo.com}
       chat:
         options:
-          model: ${AI_MODEL:deepseek-chat}
+          model: ${AI_MODEL:mimo-v2.6-pro}
           temperature: 0.7
     # SDK 内部重试关到 1 次：默认是 10 次 × 2s 起、5 倍退避，
     # 上游一抖动就会被 SDK 自己拖几分钟，远超网关的业务超时。
@@ -161,8 +161,8 @@ yuyue:
     margin-bonus-rate: 0.5     # 打满时胜方额外拿 K × 0.5 分
   # AI 业务侧开关（与上面的 spring.ai.* 分工：那边管能不能连上，这边管怎么用）
   ai:
-    enabled: ${AI_ENABLED:false}
-    provider: ${AI_CHAT_PROVIDER:none}
+    enabled: ${AI_ENABLED:true}
+    provider: ${AI_CHAT_PROVIDER:openai}
     chat-model: ${AI_MODEL:deepseek-chat}
     timeout-seconds: ${AI_TIMEOUT_SECONDS:20}
     max-concurrency: ${AI_MAX_CONCURRENCY:8}
