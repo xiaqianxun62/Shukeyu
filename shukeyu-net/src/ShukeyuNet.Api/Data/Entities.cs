@@ -550,3 +550,21 @@ public sealed class AiUsageLog
     [Column("error_type")] public string? ErrorType { get; set; }
     [Column("create_time")] public DateTime CreateTime { get; set; }
 }
+
+[Table("mcp_match")]
+public sealed class McpMatch : ISoftDelete
+{
+    [Key, Column("id"), DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+    public long Id { get; set; }
+    [Column("name")] public string Name { get; set; } = string.Empty;
+    [Column("start_date")] public DateOnly? StartDate { get; set; }
+    [Column("place")] public string? Place { get; set; }
+    [Column("deadline")] public DateOnly? Deadline { get; set; }
+    [Column("fee")] public string? Fee { get; set; }
+    [Column("organizer")] public string? Organizer { get; set; }
+    [Column("link")] public string? Link { get; set; }
+    [Column("source")] public string? Source { get; set; }
+    [Column("deleted")] public bool Deleted { get; set; }
+    [Column("create_time")] public DateTime CreateTime { get; set; }
+    [Column("update_time")] public DateTime UpdateTime { get; set; }
+}

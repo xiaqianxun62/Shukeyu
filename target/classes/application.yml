@@ -3,6 +3,10 @@ server:
   servlet:
     # 全站接口统一前缀：/auth、/games 等 → /api/auth、/api/games（静态资源 /uploads 同步变为 /api/uploads）
     context-path: /api
+    session:
+      # Spring Boot 3.5 会校验临时目录所有权；Windows 8.3 短路径（ADMINI~1）下容易误判。
+      # 显式指定工作目录下的 session 目录，绕开系统临时目录。
+      store-dir: ./tomcat-sessions
   tomcat:
     # 让 access log 落到进程工作目录下的 logs/，而不是临时目录
     basedir: .

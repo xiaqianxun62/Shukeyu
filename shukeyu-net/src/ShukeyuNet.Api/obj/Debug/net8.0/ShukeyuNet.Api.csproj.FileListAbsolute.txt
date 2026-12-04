@@ -308,3 +308,4 @@ C:\Users\Administrator\Desktop\Badminton\Shukeyu\shukeyu-net\src\ShukeyuNet.Api\
 C:\Users\Administrator\Desktop\Badminton\Shukeyu\shukeyu-net\src\ShukeyuNet.Api\obj\Debug\net8.0\ShukeyuN.C4049D0C.Up2Date
 C:\Users\Administrator\Desktop\Badminton\Shukeyu\shukeyu-net\src\ShukeyuNet.Api\obj\Debug\net8.0\ShukeyuNet.Api.genruntimeconfig.cache
 C:\Users\Administrator\Desktop\Badminton\Shukeyu\shukeyu-net\src\ShukeyuNet.Api\obj\Debug\net8.0\ref\ShukeyuNet.Api.dll
+C:\Users\Administrator\Desktop\Badminton\Shukeyu\shukeyu-net\src\ShukeyuNet.Api\bin\Debug\net8.0\Database\Migrations\V7__mcp_match.sql

@@ -36,6 +36,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<FeePlan> FeePlans => Set<FeePlan>();
     public DbSet<FeeRecord> FeeRecords => Set<FeeRecord>();
     public DbSet<OperationLog> OperationLogs => Set<OperationLog>();
+    public DbSet<McpMatch> McpMatches => Set<McpMatch>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -81,5 +82,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             .HasIndex(x => new { x.Status, x.Category });
         modelBuilder.Entity<OperationLog>()
             .HasIndex(x => x.CreateTime);
+        modelBuilder.Entity<McpMatch>()
+            .HasIndex(x => new { x.Name, x.StartDate })
+            .IsUnique();
     }
 }

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ShukeyuNet.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+1f3429995d1f7d86482547bdbb7c0b7111a3d585")]
 [assembly: System.Reflection.AssemblyProductAttribute("ShukeyuNet.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ShukeyuNet.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

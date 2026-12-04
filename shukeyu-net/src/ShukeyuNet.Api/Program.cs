@@ -92,6 +92,7 @@ builder.Services.AddScoped<SettingsService>();
 builder.Services.AddScoped<CourtService>();
 builder.Services.AddScoped<CourtBookingService>();
 builder.Services.AddScoped<FeeService>();
+builder.Services.AddScoped<McpService>();
 builder.Services.AddScoped<OperationLogService>();
 builder.Services.AddScoped<VerificationService>();
 builder.Services.AddScoped<VisitLogService>();
