@@ -1,4 +1,8 @@
-  target/
+# 构建产物：只在本地产出，不入库
+target/
+bin/
+obj/
+
 *.class
 *.jar
 !.mvn/wrapper/maven-wrapper.jar
@@ -9,11 +13,6 @@
 .bat
 work/
 logs/
-/bin
 
 # 密钥文件：AI Key / 数据库密码只留在本机
 .env
-
-
-
-
