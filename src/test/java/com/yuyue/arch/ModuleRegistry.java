@@ -45,6 +45,7 @@ public final class ModuleRegistry {
             cn("com.yuyue.service.MatchGameWriter"),
             cn("com.yuyue.service.MatchService"),
             cn("com.yuyue.service.MatchSettleService"),
+            cn("com.yuyue.service.McpService"),
             cn("com.yuyue.service.RankingService"),
             cn("com.yuyue.service.RegistrationSnapshotService"),
             cn("com.yuyue.service.RotationService"),
@@ -69,6 +70,7 @@ public final class ModuleRegistry {
             cn("com.yuyue.controller.EloController"),
             cn("com.yuyue.controller.GameController"),
             cn("com.yuyue.controller.MatchController"),
+            cn("com.yuyue.controller.McpController"),
             cn("com.yuyue.controller.MyHistoryController"),
             cn("com.yuyue.controller.RankingController"),
             cn("com.yuyue.controller.RotationController"),
@@ -111,8 +113,9 @@ public final class ModuleRegistry {
         // 球局域：球局、报名
         reg(GAME, "GameService", "GameCleanupService", "RegistrationSnapshotService",
                 "GameController", "ArrangeEngine");
-        // 锦标赛域
-        reg(TOURNAMENT, "TournamentService", "TournamentController", "TournamentEngine");
+        // 锦标赛域（含 MCP 采集的赛事线索池）
+        reg(TOURNAMENT, "TournamentService", "TournamentController", "TournamentEngine",
+                "McpService", "McpController");
         // 积分域
         reg(ELO, "EloRulesService", "EloSimulateService", "EloController", "EloCalculator");
         // 用户域：登录、资料、榜单、认证

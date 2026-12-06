@@ -29,6 +29,9 @@ public class McpMatch {
     private String link;
     private String source;
 
+    /** 0 待审核 1 已上架（只有已上架的才进赛事广场） */
+    private Integer published;
+
     @TableLogic
     private Integer deleted;
 

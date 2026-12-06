@@ -61,6 +61,9 @@ public class AuthInterceptor implements HandlerInterceptor {
     /** GET /gear-items(/id)：装备展示公开只读（管理列表走 /gear-items/manage，需登录） */
     private static final Pattern GEAR_ITEMS = Pattern.compile(".*/gear-items(?:/\\d+)?");
 
+    /** GET /mcp/matches/public：赛事广场，未登录也要能看（管理列表 /mcp/matches 仍需登录） */
+    private static final Pattern MCP_MATCHES_PUBLIC = Pattern.compile(".*/mcp/matches/public");
+
     /** GET /tournaments/{id}：赛事详情 */
     private static final Pattern TOURNAMENT_DETAIL = Pattern.compile(".*/tournaments/\\d+");
 
@@ -186,6 +189,7 @@ public class AuthInterceptor implements HandlerInterceptor {
                 || CULTURE_INFO_DB.matcher(uri).matches()
                 || DASHBOARD_CONFIG.matcher(uri).matches()
                 || GEAR_ITEMS.matcher(uri).matches()
+                || MCP_MATCHES_PUBLIC.matcher(uri).matches()
                 || uri.endsWith("/user-gear/public")
                 || uri.endsWith("/stats/overview");
     }
