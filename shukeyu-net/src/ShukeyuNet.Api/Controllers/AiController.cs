@@ -84,6 +84,7 @@ public sealed class AiController(
         ApiResponse<AiConversationDetailDto>.Ok(await service.DetailAsync(current.Require(), id));
 
     [Authorize]
+    [OperationLog("AI", "删除会话")]
     [HttpDelete("conversations/{id:long}")]
     public async Task<ApiResponse<object?>> DeleteConversation(long id)
     {

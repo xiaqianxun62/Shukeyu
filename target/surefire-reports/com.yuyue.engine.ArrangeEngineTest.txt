@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: com.yuyue.engine.ArrangeEngineTest
 -------------------------------------------------------------------------------
-Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.054 s -- in com.yuyue.engine.ArrangeEngineTest
+Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.038 s -- in com.yuyue.engine.ArrangeEngineTest

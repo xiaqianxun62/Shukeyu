@@ -15,6 +15,13 @@ public sealed class UserGearController(
     PhotoUploadService uploader,
     CurrentUser current) : ControllerBase
 {
+    [AllowAnonymous]
+    [HttpGet("public")]
+    public async Task<ApiResponse<PublicUserGearPageDto>> PublicList(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 12) =>
+        ApiResponse<PublicUserGearPageDto>.Ok(await service.ListPublicAsync(page, pageSize));
+
     [HttpGet]
     public async Task<ApiResponse<List<UserGearDto>>> List() =>
         ApiResponse<List<UserGearDto>>.Ok(await service.ListMineAsync(current.Require()));

@@ -200,6 +200,31 @@ public class GameService {
     }
 
     /**
+     * 可选分页/关键字筛选：三者均不传时退化为 {@link #list()} 的全量行为，
+     * 保持既有前端调用不变；传参时与 C# GET /api/games 口径一致。
+     */
+    public List<GameResponse> list(Integer page, Integer size, String keyword) {
+        if (page == null && size == null && (keyword == null || keyword.isBlank())) {
+            return list();
+        }
+        LambdaQueryWrapper<Game> qw = new LambdaQueryWrapper<Game>().eq(Game::getHidden, 0);
+        Long userId = UserContext.get();
+        if (userId == null || !isVerifiedUser(userId)) {
+            qw.eq(Game::getIsVerified, 0);
+        }
+        if (keyword != null && !keyword.isBlank()) {
+            qw.like(Game::getTitle, keyword.trim());
+        }
+        int p = Math.max(page == null ? 1 : page, 1);
+        int s = Math.min(Math.max(size == null ? 20 : size, 1), 100);
+        qw.orderByAsc(Game::getStatus)
+                .orderByAsc(Game::getPlayDate)
+                .orderByAsc(Game::getStartTime)
+                .last("LIMIT " + ((long) (p - 1) * s) + "," + s);
+        return gameMapper.selectList(qw).stream().map(this::buildGameResponse).toList();
+    }
+
+    /**
      * 管理端球局列表：供持 game:manage 权限的 PC 管理页使用。
      * 与 {@link #list()} 的区别：不过滤隐藏球局（否则隐藏后无法恢复）、
      * 不过滤认证球局（管理者一律可见），按状态分组 + 日期排序口径一致。

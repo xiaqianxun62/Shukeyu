@@ -70,7 +70,7 @@ uv run python -m scout.server --selftest   # 不联网，校验工具注册和�
 
 - 不填 `SCOUT_LLM_API_KEY`：`extract_match` 走正则兜底，能判断是否赛事、能抽日期，但地点/主办方大概率抽不全。
 - 填了：走 LLM 精抽，字段完整度高很多。
-- 填 `SHUKEYU_API_URL`：入库时额外 POST 到 Java 后端 `POST /api/mcp/matches`，失败也不影响本地入库。
+- 填 `SHUKEYU_API_URL`：入库时额外 POST 到后端 `POST /api/mcp/matches`（Java 与 C# 均已实现，需带 `SHUKEYU_API_TOKEN` JWT），失败也不影响本地入库。
 
 ## 在 harness 里让 Agent 自己去找
 

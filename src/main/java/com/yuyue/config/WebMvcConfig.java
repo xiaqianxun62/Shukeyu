@@ -58,6 +58,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
                         "/elo/**",
                         // AI 健康检查：运维探活用，只返回就绪状态，不含密钥信息
                         "/ai/health",
+                        "/ai/engines",
+                        "/health",
                         // 轮排试算公开；球局轮排需登录（/rotation/game/** 不再放行）
                         "/rotation/plan",
                         // Swagger / OpenAPI 文档资源必须放行，否则会被登录拦截

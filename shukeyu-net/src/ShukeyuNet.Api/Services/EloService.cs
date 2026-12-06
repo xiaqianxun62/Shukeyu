@@ -20,8 +20,8 @@ public sealed class EloService
             new List<EloKRuleDto>
             {
                 KRule("≤ 20 场", 10),
-                KRule("21 – 60 场", 40),
-                KRule("> 60 场", 80),
+                KRule("21 – 60 场", 30),
+                KRule("> 60 场", 70),
             },
             new List<EloScenarioDto>
             {

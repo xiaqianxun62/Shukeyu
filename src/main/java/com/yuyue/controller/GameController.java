@@ -132,10 +132,13 @@ public class GameController {
         return ApiResponse.ok(java.util.Map.of("available", available));
     }
 
-    @Operation(summary = "球局列表")
+    @Operation(summary = "球局列表", description = "可选 page/size/keyword；三者均不传时返回全量（兼容旧调用）")
     @GetMapping
-    public ApiResponse<List<GameResponse>> list() {
-        return ApiResponse.ok(gameService.list());
+    public ApiResponse<List<GameResponse>> list(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String keyword) {
+        return ApiResponse.ok(gameService.list(page, size, keyword));
     }
 
     @Operation(summary = "管理端球局列表",

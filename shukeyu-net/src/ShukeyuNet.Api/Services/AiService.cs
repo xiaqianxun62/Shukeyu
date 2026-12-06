@@ -13,6 +13,7 @@ public sealed class AiService(
     AppDbContext db,
     AiKnowledgeService knowledge,
     AiGatewayService gateway,
+    AiDataToolService dataTools,
     IOptions<AppOptions> options)
 {
     public async Task<List<AiConversationSummaryDto>> ListAsync(long userId) =>
@@ -89,13 +90,16 @@ public sealed class AiService(
         });
 
         var citations = knowledge.Search(request.Message, 3);
-        var tools = DetectTools(request.Message);
+        var toolRun = await dataTools.ExecuteAsync(userId, request.Message);
+        var tools = toolRun.Names;
         var systemPrompt = knowledge.BuildSystemPrompt(citations, tools);
+        if (toolRun.Facts.Count > 0)
+            systemPrompt += "\n\n【实时数据（来自系统，非知识库）】\n" + string.Join("\n", toolRun.Facts);
         var userPrompt = history.Count == 0
             ? request.Message.Trim()
             : "历史对话:\n" + string.Join('\n', history) + "\n\n当前问题:\n" + request.Message.Trim();
 
-        var meta = new AiStreamMetaDto(conversation.Id, conversation.Title, citations, tools);
+        var meta = new AiStreamMetaDto(conversation.Id, conversation.Title, citations, tools, toolRun.Facts);
         return new ChatSession(conversation.Id, userId, meta, systemPrompt, userPrompt, Stopwatch.StartNew());
     }
 
@@ -107,7 +111,8 @@ public sealed class AiService(
         var assistant = new AiMessage
         {
             ConversationId = session.ConversationId, UserId = session.UserId, Role = "ASSISTANT",
-            Content = content.Trim(), TotalTokens = totalTokens, LatencyMs = latency, CreateTime = now,
+            Content = content.Trim(), Tools = string.Join(',', session.Meta.Tools),
+            TotalTokens = totalTokens, LatencyMs = latency, CreateTime = now,
         };
         db.AiMessages.Add(assistant);
 

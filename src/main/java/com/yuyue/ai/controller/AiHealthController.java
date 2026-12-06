@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Map;
+
 /**
  * AI 健康检查：给运维 / 联调用，确认 Spring AI 是否接上模型。
  * 公开接口（不校验登录），只返回就绪状态，不含任何密钥信息。
@@ -32,5 +34,11 @@ public class AiHealthController {
     public ApiResponse<AiHealthResponse> health(
             @Parameter(description = "是否发起一次真实模型调用") @RequestParam(defaultValue = "false") boolean ping) {
         return ApiResponse.ok(aiHealthService.check(ping));
+    }
+
+    @Operation(summary = "AI 引擎列表", description = "公开接口，对齐 C# GET /api/ai/engines")
+    @GetMapping("engines")
+    public ApiResponse<Map<String, String>> engines() {
+        return ApiResponse.ok(Map.of("tournament", "db-backed", "rotation", "db-backed"));
     }
 }

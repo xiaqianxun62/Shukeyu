@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\Administrator\\Desktop\\Badminton\\shukeyu-net\\src\\ShukeyuNet.Api\\ShukeyuNet.Api.csproj": {}
+    "C:\\Users\\Administrator\\Desktop\\Badminton\\Shukeyu\\shukeyu-net\\src\\ShukeyuNet.Api\\ShukeyuNet.Api.csproj": {}
   },
   "projects": {
-    "C:\\Users\\Administrator\\Desktop\\Badminton\\shukeyu-net\\src\\ShukeyuNet.Api\\ShukeyuNet.Api.csproj": {
+    "C:\\Users\\Administrator\\Desktop\\Badminton\\Shukeyu\\shukeyu-net\\src\\ShukeyuNet.Api\\ShukeyuNet.Api.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\Administrator\\Desktop\\Badminton\\shukeyu-net\\src\\ShukeyuNet.Api\\ShukeyuNet.Api.csproj",
+        "projectUniqueName": "C:\\Users\\Administrator\\Desktop\\Badminton\\Shukeyu\\shukeyu-net\\src\\ShukeyuNet.Api\\ShukeyuNet.Api.csproj",
         "projectName": "ShukeyuNet.Api",
-        "projectPath": "C:\\Users\\Administrator\\Desktop\\Badminton\\shukeyu-net\\src\\ShukeyuNet.Api\\ShukeyuNet.Api.csproj",
+        "projectPath": "C:\\Users\\Administrator\\Desktop\\Badminton\\Shukeyu\\shukeyu-net\\src\\ShukeyuNet.Api\\ShukeyuNet.Api.csproj",
         "packagesPath": "C:\\Users\\Administrator\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\Administrator\\Desktop\\Badminton\\shukeyu-net\\src\\ShukeyuNet.Api\\obj\\",
+        "outputPath": "C:\\Users\\Administrator\\Desktop\\Badminton\\Shukeyu\\shukeyu-net\\src\\ShukeyuNet.Api\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"

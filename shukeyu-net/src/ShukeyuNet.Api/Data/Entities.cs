@@ -206,6 +206,9 @@ public sealed class GearItem : ISoftDelete
     [Column("name")] public string Name { get; set; } = string.Empty;
     [Column("brand")] public string? Brand { get; set; }
     [Column("model")] public string? Model { get; set; }
+    [Column("sku_code")] public string? SkuCode { get; set; }
+    [Column("series")] public string? Series { get; set; }
+    [Column("origin_place")] public string? OriginPlace { get; set; }
     [Column("description")] public string? Description { get; set; }
     [Column("price")] public string? Price { get; set; }
     [Column("link")] public string? Link { get; set; }
@@ -262,9 +265,88 @@ public sealed class Court
     [Column("lng")] public decimal? Lng { get; set; }
     [Column("sort")] public int Sort { get; set; }
     [Column("enabled")] public bool Enabled { get; set; } = true;
+    [Column("open_time")] public TimeSpan OpenTime { get; set; } = new(8, 0, 0);
+    [Column("close_time")] public TimeSpan CloseTime { get; set; } = new(22, 0, 0);
+    [Column("slot_minutes")] public int SlotMinutes { get; set; } = 60;
+    [Column("booking_enabled")] public bool BookingEnabled { get; set; } = true;
+    [Column("booking_days_ahead")] public int BookingDaysAhead { get; set; } = 7;
     [Column("delete_flag")] public bool DeleteFlag { get; set; }
     [Column("create_time")] public DateTime CreateTime { get; set; }
     [Column("update_time")] public DateTime UpdateTime { get; set; }
+}
+
+[Table("court_booking")]
+public sealed class CourtBooking : ISoftDelete
+{
+    [Key, Column("id"), DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+    public long Id { get; set; }
+    [Column("court_id")] public long CourtId { get; set; }
+    [Column("user_id")] public long UserId { get; set; }
+    [Column("booking_date")] public DateOnly BookingDate { get; set; }
+    [Column("start_time")] public TimeSpan StartTime { get; set; }
+    [Column("end_time")] public TimeSpan EndTime { get; set; }
+    [Column("contact")] public string? Contact { get; set; }
+    [Column("remark")] public string? Remark { get; set; }
+    [Column("active_marker")] public long? ActiveMarker { get; set; } = 1;
+    [Column("deleted")] public bool Deleted { get; set; }
+    [Column("create_time")] public DateTime CreateTime { get; set; }
+    [Column("update_time")] public DateTime UpdateTime { get; set; }
+}
+
+[Table("fee_plan")]
+public sealed class FeePlan : ISoftDelete
+{
+    [Key, Column("id"), DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+    public long Id { get; set; }
+    [Column("name")] public string Name { get; set; } = string.Empty;
+    [Column("amount")] public decimal Amount { get; set; }
+    [Column("period_start")] public DateOnly PeriodStart { get; set; }
+    [Column("period_end")] public DateOnly PeriodEnd { get; set; }
+    [Column("remark")] public string? Remark { get; set; }
+    [Column("enabled")] public bool Enabled { get; set; } = true;
+    [Column("deleted")] public bool Deleted { get; set; }
+    [Column("create_time")] public DateTime CreateTime { get; set; }
+    [Column("update_time")] public DateTime UpdateTime { get; set; }
+}
+
+[Table("fee_record")]
+public sealed class FeeRecord : ISoftDelete
+{
+    [Key, Column("id"), DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+    public long Id { get; set; }
+    [Column("user_id")] public long UserId { get; set; }
+    [Column("category")] public string Category { get; set; } = "DUES";
+    [Column("plan_id")] public long? PlanId { get; set; }
+    [Column("game_id")] public long? GameId { get; set; }
+    [Column("title")] public string Title { get; set; } = string.Empty;
+    [Column("amount")] public decimal Amount { get; set; }
+    [Column("status")] public int Status { get; set; }
+    [Column("paid_method")] public string? PaidMethod { get; set; }
+    [Column("paid_time")] public DateTime? PaidTime { get; set; }
+    [Column("operator_id")] public long? OperatorId { get; set; }
+    [Column("remark")] public string? Remark { get; set; }
+    [Column("deleted")] public bool Deleted { get; set; }
+    [Column("create_time")] public DateTime CreateTime { get; set; }
+    [Column("update_time")] public DateTime UpdateTime { get; set; }
+}
+
+[Table("operation_log")]
+public sealed class OperationLog
+{
+    [Key, Column("id"), DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+    public long Id { get; set; }
+    [Column("user_id")] public long? UserId { get; set; }
+    [Column("module")] public string Module { get; set; } = string.Empty;
+    [Column("operation")] public string Operation { get; set; } = string.Empty;
+    [Column("method")] public string Method { get; set; } = string.Empty;
+    [Column("path")] public string Path { get; set; } = string.Empty;
+    [Column("parameters")] public string? Parameters { get; set; }
+    [Column("result")] public string? Result { get; set; }
+    [Column("success")] public bool Success { get; set; } = true;
+    [Column("error_message")] public string? ErrorMessage { get; set; }
+    [Column("ip")] public string? Ip { get; set; }
+    [Column("duration_ms")] public long DurationMs { get; set; }
+    [Column("create_time")] public DateTime CreateTime { get; set; }
 }
 
 [Table("verification_question")]
@@ -467,4 +549,22 @@ public sealed class AiUsageLog
     [Column("success")] public bool Success { get; set; } = true;
     [Column("error_type")] public string? ErrorType { get; set; }
     [Column("create_time")] public DateTime CreateTime { get; set; }
+}
+
+[Table("mcp_match")]
+public sealed class McpMatch : ISoftDelete
+{
+    [Key, Column("id"), DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+    public long Id { get; set; }
+    [Column("name")] public string Name { get; set; } = string.Empty;
+    [Column("start_date")] public DateOnly? StartDate { get; set; }
+    [Column("place")] public string? Place { get; set; }
+    [Column("deadline")] public DateOnly? Deadline { get; set; }
+    [Column("fee")] public string? Fee { get; set; }
+    [Column("organizer")] public string? Organizer { get; set; }
+    [Column("link")] public string? Link { get; set; }
+    [Column("source")] public string? Source { get; set; }
+    [Column("deleted")] public bool Deleted { get; set; }
+    [Column("create_time")] public DateTime CreateTime { get; set; }
+    [Column("update_time")] public DateTime UpdateTime { get; set; }
 }

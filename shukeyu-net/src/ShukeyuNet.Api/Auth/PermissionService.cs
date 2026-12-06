@@ -17,6 +17,7 @@ public sealed class PermissionService(
     public const string ManageCourt = "court:manage";
     public const string ManageVerification = "verify:manage";
     public const string ViewLogs = "log:view";
+    public const string ManageFees = "fee:manage";
     private static readonly TimeSpan CacheTtl = TimeSpan.FromHours(24);
 
     public async Task<IReadOnlyList<string>> GetCodesAsync(long userId)

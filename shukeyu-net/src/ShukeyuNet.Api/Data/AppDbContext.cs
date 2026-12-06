@@ -32,6 +32,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<GearItem> GearItems => Set<GearItem>();
     public DbSet<UserGearItem> UserGearItems => Set<UserGearItem>();
     public DbSet<UserGearPhoto> UserGearPhotos => Set<UserGearPhoto>();
+    public DbSet<CourtBooking> CourtBookings => Set<CourtBooking>();
+    public DbSet<FeePlan> FeePlans => Set<FeePlan>();
+    public DbSet<FeeRecord> FeeRecords => Set<FeeRecord>();
+    public DbSet<OperationLog> OperationLogs => Set<OperationLog>();
+    public DbSet<McpMatch> McpMatches => Set<McpMatch>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -60,5 +65,25 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             .HasIndex(x => new { x.UserId, x.Category, x.Sort });
         modelBuilder.Entity<UserGearPhoto>()
             .HasIndex(x => new { x.UserId, x.CreateTime });
+        modelBuilder.Entity<CourtBooking>()
+            .HasIndex(x => new { x.CourtId, x.BookingDate, x.StartTime, x.ActiveMarker })
+            .IsUnique();
+        modelBuilder.Entity<CourtBooking>()
+            .HasIndex(x => new { x.UserId, x.BookingDate });
+        modelBuilder.Entity<FeePlan>()
+            .HasIndex(x => new { x.Enabled, x.PeriodStart });
+        modelBuilder.Entity<FeeRecord>()
+            .HasIndex(x => new { x.UserId, x.PlanId })
+            .IsUnique();
+        modelBuilder.Entity<FeeRecord>()
+            .HasIndex(x => new { x.UserId, x.GameId })
+            .IsUnique();
+        modelBuilder.Entity<FeeRecord>()
+            .HasIndex(x => new { x.Status, x.Category });
+        modelBuilder.Entity<OperationLog>()
+            .HasIndex(x => x.CreateTime);
+        modelBuilder.Entity<McpMatch>()
+            .HasIndex(x => new { x.Name, x.StartDate })
+            .IsUnique();
     }
 }
